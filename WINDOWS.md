@@ -1,23 +1,15 @@
 # Windows Support for Octopus OS
 
-Initial Windows compatibility work for the desktop client so any Windows 10/11 user can run Octopus OS.
+Working Windows path for any Windows 10/11 user.
 
-## Status
-- Rust kernel is cross-platform
-- Electron client can run on Windows
-- Native modules have initial `#ifdef _WIN32` guards (stubs for clone/rename; full Windows API implementations are next)
-- Packaging script placeholder added (`npm run package:win`)
-
-## Building on Windows (dev mode)
-
-### Prerequisites
+## Prerequisites
 - Windows 10 or 11
 - Node.js 24+
-- Rust (stable, via rustup)
-- Visual Studio Build Tools with the "Desktop development with C++" workload (required for native modules)
+- Rust (stable via rustup) — needed for the kernel and CLI
+- Visual Studio Build Tools with the "Desktop development with C++" workload (for native modules)
 - Git
 
-### Quick start
+## Dev mode (recommended starting point)
 ```powershell
 git clone https://github.com/miuuyy/Octopus-SI-OS.git
 cd Octopus-SI-OS\app
@@ -26,15 +18,25 @@ npm run rebuild:native
 npm run dev:electron
 ```
 
-(Or clone this fork while the PR is open.)
+If the native filesystem build is skipped, the rest of the client still runs; packaging features that rely on clone/rename will use pure-JS fallbacks.
 
-### Packaging
-`npm run package:win` currently prints guidance. Full electron-builder (or equivalent) Windows packaging for an installer / portable EXE is the next step.
+## Packaging
+```powershell
+npm run package:win
+```
+This prepares a `build/win-unpacked` layout. Launch with `npm run dev:electron` or by pointing Electron at the layout.
 
-## Next steps for full Windows support
-1. Implement real Windows versions of `cloneFile` and exclusive directory rename in `app/native/filesystem.c`
-2. Add electron-builder (or electron-packager) configuration for Windows targets
-3. Verify node-pty and other native deps rebuild cleanly on Windows
-4. Add Windows CI and release artifacts
+A full installer / portable EXE via electron-builder is the next packaging step.
 
-Windows support was noted as upcoming in the original project; this is an early contribution toward it.
+## Current Windows status
+- Electron client runs
+- Native filesystem module has a Windows compile path (cl.exe) with graceful skip
+- Packaging script produces a usable unpacked layout
+- Rust kernel and CLI are cross-platform
+
+## Remaining work
+- Full Windows API implementations of cloneFile / exclusive rename
+- electron-builder configuration for signed installer or portable build
+- Windows CI
+
+This is an early but usable contribution toward the Windows support noted in the original project.
