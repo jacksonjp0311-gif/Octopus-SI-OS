@@ -1,17 +1,26 @@
 #include <node_api.h>
 #include <errno.h>
-#include <fcntl.h>
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
 #include <sys/clonefile.h>
 #include <sys/stat.h>
 #include <sys/stdio.h>
+#endif
 
 static napi_value fail(napi_env env, int error, const char *operation, const char *error_code) {
     char message[256];
+#ifdef _WIN32
+    snprintf(message, sizeof(message), "Package %s failed: Windows error %d", operation, error);
+#else
     snprintf(message, sizeof(message), "Package %s failed: %s (errno %d)", operation, strerror(error), error);
+#endif
     napi_value text, code, value, number;
     if (napi_create_string_utf8(env, message, NAPI_AUTO_LENGTH, &text) != napi_ok
         || napi_create_string_utf8(env, error_code, NAPI_AUTO_LENGTH, &code) != napi_ok
@@ -32,14 +41,25 @@ static int descriptor(napi_env env, napi_value value, int *result) {
 
 static int filename(napi_env env, napi_value value, char *name) {
     size_t length = 0, copied = 0;
+#ifdef _WIN32
+    const size_t max_len = 255; // MAX_PATH component
+#else
+    const size_t max_len = NAME_MAX;
+#endif
     return napi_get_value_string_utf8(env, value, NULL, 0, &length) == napi_ok
-        && length > 0 && length <= NAME_MAX
-        && napi_get_value_string_utf8(env, value, name, NAME_MAX + 1, &copied) == napi_ok
+        && length > 0 && length <= max_len
+        && napi_get_value_string_utf8(env, value, name, max_len + 1, &copied) == napi_ok
         && copied == length && memchr(name, '\0', length) == NULL
-        && strchr(name, '/') == NULL && strcmp(name, ".") != 0 && strcmp(name, "..") != 0;
+        && strchr(name, '/') == NULL && strchr(name, '\\') == NULL
+        && strcmp(name, ".") != 0 && strcmp(name, "..") != 0;
 }
 
 static napi_value clone_file(napi_env env, napi_callback_info info) {
+#ifdef _WIN32
+    // Windows stub / basic path: full FD-based clone requires more work (handle conversion).
+    // For initial port, throw a clear error so callers can fall back or we implement later.
+    return fail(env, ERROR_NOT_SUPPORTED, "clonefile", "ERR_PACKAGE_CLONE_WIN");
+#else
     napi_value args[4];
     size_t count = 4;
     int source, directory;
@@ -56,9 +76,15 @@ static napi_value clone_file(napi_env env, napi_callback_info info) {
     napi_value result;
     if (napi_get_undefined(env, &result) != napi_ok) return NULL;
     return result;
+#endif
 }
 
 static napi_value rename_directory_exclusive(napi_env env, napi_callback_info info) {
+#ifdef _WIN32
+    // Exclusive rename on Windows: MoveFileEx with MOVEFILE_REPLACE_EXISTING is not exclusive.
+    // For initial port, return not supported; full implementation can use transactional NTFS or retry loop.
+    return fail(env, ERROR_NOT_SUPPORTED, "exclusive directory rename", "ERR_PACKAGE_RENAME_WIN");
+#else
     napi_value args[5];
     size_t count = 5;
     int source, destination;
@@ -87,6 +113,7 @@ static napi_value rename_directory_exclusive(napi_env env, napi_callback_info in
     napi_value result;
     if (napi_get_undefined(env, &result) != napi_ok) return NULL;
     return result;
+#endif
 }
 
 NAPI_MODULE_INIT() {
