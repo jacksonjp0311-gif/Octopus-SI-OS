@@ -1,45 +1,40 @@
-# Windows Support for Octopus OS (ROG / Microsoft Ready)
+# Windows Support for Octopus OS
 
-This fork adds initial Windows compatibility for the desktop client, targeting machines like the ASUS ROG Flow Z13 (Windows 11, high unified memory).
+Initial Windows compatibility work for the desktop client so any Windows 10/11 user can run Octopus OS.
 
 ## Status
-- Forked from miuuyy/Octopus-SI-OS
 - Rust kernel is cross-platform
 - Electron client can run on Windows
-- Native modules and packaging are being ported
+- Native modules have initial `#ifdef _WIN32` guards (stubs for clone/rename; full Windows API implementations are next)
+- Packaging script placeholder added (`npm run package:win`)
 
-## Building on Windows
+## Building on Windows (dev mode)
 
 ### Prerequisites
-- Windows 10/11 (tested target: ROG Flow Z13)
+- Windows 10 or 11
 - Node.js 24+
 - Rust (stable, via rustup)
-- Visual Studio Build Tools (for native modules, "Desktop development with C++")
+- Visual Studio Build Tools with the "Desktop development with C++" workload (required for native modules)
 - Git
 
-### Quick start (dev mode)
+### Quick start
 ```powershell
-git clone https://github.com/jacksonjp0311-gif/Octopus-SI-OS.git
-cd Octopus-SI-OS
-cd app
+git clone https://github.com/miuuyy/Octopus-SI-OS.git
+cd Octopus-SI-OS\app
 npm ci
 npm run rebuild:native
 npm run dev:electron
 ```
 
-### Packaging (coming)
-A `package:win` script will produce a portable or installer build using electron-builder once fully wired.
+(Or clone this fork while the PR is open.)
 
-## ROG Notes
-The ROG Flow Z13 with 128 GB unified memory is an excellent host for Octopus OS's high-agent counts (100+ parallel agents). The Windows port prioritizes:
-- Native module compatibility
-- Path handling
-- Packaging for local use
+### Packaging
+`npm run package:win` currently prints guidance. Full electron-builder (or equivalent) Windows packaging for an installer / portable EXE is the next step.
 
-## Next steps in this fork
-1. Port `app/native/filesystem.c` to Windows APIs
-2. Add electron-builder configuration for Windows
-3. Ensure node-pty and other natives rebuild cleanly
-4. Document full installer path
+## Next steps for full Windows support
+1. Implement real Windows versions of `cloneFile` and exclusive directory rename in `app/native/filesystem.c`
+2. Add electron-builder (or electron-packager) configuration for Windows targets
+3. Verify node-pty and other native deps rebuild cleanly on Windows
+4. Add Windows CI and release artifacts
 
-Contributions welcome. Windows is explicitly called out as upcoming in the original project.
+Windows support was noted as upcoming in the original project; this is an early contribution toward it.
